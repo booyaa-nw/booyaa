@@ -10,6 +10,7 @@ ping・IPアドレス計算・NW機器のコンフィグバックアップなど
 | `ipcalc` | IPv4 / IPv6 のアドレス・マスクからネットワーク情報を計算する |
 | `config_backup` | NW機器（FortiGate / Managed Switch / FortiAnalyzer / Alaxala AX3000）のコンフィグ・システムバックアップ・TAC reportを取得する |
 | `config_parser` | FortiGateのコンフィグファイル(.conf)をパースしてExcel/JSONに変換する（`config_parser fgt <file>`） |
+| `transformset_decoder` | FortiGateのIKE debugログから、IPsec VPNのトランスフォームセットとDHグループの組み合わせ（Phase1/Phase2、マッチしたインタフェース名付き）を表示する |
 | `policy_check` | FortiGateのポリシー照合（`lookup`: policy lookup APIで送信元セグメント×宛先をフルメッシュ照合）と、試験PCからの実通信による疎通試験（`probe`: Hyper-V試験vNICをVLAN切替）を行う（要 `.fginfo`） |
 
 各コマンドの詳しい使い方は `tools/<ツール名>/README.md` を参照してください。

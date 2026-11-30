@@ -19,3 +19,6 @@
 [submodule "tools/policy_check"]
 	path = tools/policy_check
 	url = https://github.com/booyaa-nw/policy_check.git
+[submodule "tools/transformset_decoder"]
+	path = tools/transformset_decoder
+	url = https://github.com/booyaa-nw/transformset_decoder.git

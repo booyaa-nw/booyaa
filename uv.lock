@@ -12,6 +12,7 @@ members = [
     "mping",
     "net-config",
     "policy-check",
+    "transformset-decoder",
 ]
 
 [[package]]
@@ -878,6 +879,25 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/75/98/55cd51f1b08b2c78abfa48f92cb53161a947d76e85bf05d66a249cd87867/ssh2_python-1.2.0.post1-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:cb7376604f64df06fcc397dd38337fe7271b807c2d3b8394459ffcccb7f38b84", size = 5725241, upload-time = "2025-10-12T13:21:46.047Z" },
     { url = "https://files.pythonhosted.org/packages/80/e4/9436676cee8592978a646c9adcbe4412f69d1cd750bef9d4f2c795979220/ssh2_python-1.2.0.post1-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:4a2f49996543b21af7e94b4296695ef5a3da59394f07c4e1178172533a3a46ee", size = 5266355, upload-time = "2025-10-12T13:21:12.775Z" },
 ]
+
+[[package]]
+name = "transformset-decoder"
+version = "0.1.0"
+source = { editable = "tools/transformset_decoder" }
+dependencies = [
+    { name = "rich" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "rich", specifier = ">=13" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "urllib3-future"
