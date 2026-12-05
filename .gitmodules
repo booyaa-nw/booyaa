@@ -22,3 +22,6 @@
 [submodule "tools/transformset_decoder"]
 	path = tools/transformset_decoder
 	url = https://github.com/booyaa-nw/transformset_decoder.git
+[submodule "tools/maskmap"]
+	path = tools/maskmap
+	url = https://github.com/booyaa-nw/maskmap.git
