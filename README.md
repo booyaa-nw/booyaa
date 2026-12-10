@@ -12,6 +12,7 @@ ping・IPアドレス計算・NW機器のコンフィグバックアップなど
 | `config_parser` | FortiGateのコンフィグファイル(.conf)をパースしてExcel/JSONに変換する（`config_parser fgt <file>`） |
 | `transformset_decoder` | FortiGateのIKE debugログから、IPsec VPNのトランスフォームセットとDHグループの組み合わせ（Phase1/Phase2、マッチしたインタフェース名付き）を表示する |
 | `policy_check` | FortiGateのポリシー照合（`lookup`: policy lookup APIで送信元セグメント×宛先をフルメッシュ照合）と、試験PCからの実通信による疎通試験（`probe`: Hyper-V試験vNICをVLAN切替）を行う（要 `.fginfo`） |
+| `nw_traffic_tester` | 通信継続試験。サーバからブラウザへ一定速度のトラフィックを流し続け、切断・停滞・低下を記録する（クライアントはWebブラウザ、複数台同時対応） |
 
 各コマンドの詳しい使い方は `tools/<ツール名>/README.md` を参照してください。
 
@@ -219,6 +220,7 @@ bash ./bootstrap.sh
 | `config_backup`（Managed Switch） | `./booyaa_log/config/<FortiGateのホスト名>_msw/` |
 | `policy_check lookup` | `./booyaa_log/policy_check/<FGホスト名>_<日時>/` |
 | `policy_check probe` | `./booyaa_log/policy_check/<FGホスト名>_<日時>/` |
+| `nw_traffic_tester` | `./booyaa_log/nw_traffic_tester/` |
 
 作業フォルダに移動してから実行すると、結果がその場所にまとまります。保存先は各コマンドのオプションでも変更できます。
 
