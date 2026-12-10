@@ -25,3 +25,6 @@
 [submodule "tools/maskmap"]
 	path = tools/maskmap
 	url = https://github.com/booyaa-nw/maskmap.git
+[submodule "tools/nw_traffic_tester"]
+	path = tools/nw_traffic_tester
+	url = https://github.com/booyaa-nw/nw_traffic_tester.git
