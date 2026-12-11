@@ -13,6 +13,7 @@ ping・IPアドレス計算・NW機器のコンフィグバックアップなど
 | `transformset_decoder` | FortiGateのIKE debugログから、IPsec VPNのトランスフォームセットとDHグループの組み合わせ（Phase1/Phase2、マッチしたインタフェース名付き）を表示する |
 | `policy_check` | FortiGateのポリシー照合（`lookup`: policy lookup APIで送信元セグメント×宛先をフルメッシュ照合）と、試験PCからの実通信による疎通試験（`probe`: Hyper-V試験vNICをVLAN切替）を行う（要 `.fginfo`） |
 | `nw_traffic_tester` | 通信継続試験。サーバからブラウザへ一定速度のトラフィックを流し続け、切断・停滞・低下を記録する（クライアントはWebブラウザ、複数台同時対応） |
+| `test_pc_setting` | 試験PCのタグVLAN・IP・DNS・無線/有線の共存を、メニューから設定・解除する（Windows 11 Pro / Ubuntu Server / Raspberry Pi OS。管理者権限で実行） |
 
 各コマンドの詳しい使い方は `tools/<ツール名>/README.md` を参照してください。
 

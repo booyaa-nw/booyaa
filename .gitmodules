@@ -28,3 +28,6 @@
 [submodule "tools/nw_traffic_tester"]
 	path = tools/nw_traffic_tester
 	url = https://github.com/booyaa-nw/nw_traffic_tester.git
+[submodule "tools/test_pc_setting"]
+	path = tools/test_pc_setting
+	url = https://github.com/booyaa-nw/test_pc_setting.git
