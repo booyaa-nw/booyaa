@@ -31,3 +31,6 @@
 [submodule "tools/test_pc_setting"]
 	path = tools/test_pc_setting
 	url = https://github.com/booyaa-nw/test_pc_setting.git
+[submodule "tools/rdp_client"]
+	path = tools/rdp_client
+	url = https://github.com/booyaa-nw/rdp_client.git

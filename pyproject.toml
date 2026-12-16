@@ -9,6 +9,8 @@ dependencies = [
 
 [tool.uv.workspace]
 members = ["tools/*"]
+# rdp_client: PySide6(Windows専用GUI)が大きいため、個別の .venv を持たせる(tools/README.md の運用方針)
+exclude = ["tools/rdp_client"]
 
 [tool.uv]
 package = false
