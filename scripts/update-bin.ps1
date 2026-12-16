@@ -17,6 +17,10 @@
     限らないため）。シムは、ワークスペース共有venvのpythonインタプリタを
     `-m <モジュール>` で直接起動するだけの薄いラッパーである。
 
+    pyproject.toml の [tool.booyaa] で次の指定ができる。
+        own-venv = true   共有venvではなく tools/<ツール>/.venv を使う（bootstrapが作成する）
+        os = "windows"    そのOSでだけシムを作る（"windows" または "linux"）
+
     呼び出し対象モジュール（[project.scripts] の "モジュール:関数" の "モジュール" 部分）は、
     `python -m <モジュール>` で起動できるように `if __name__ == "__main__":` から
     エントリポイント関数を呼び出す作りになっている必要がある（各ツール実装側の規約）。
@@ -67,18 +71,19 @@ if (Get-Variable -Name IsWindows -ErrorAction SilentlyContinue) {
 }
 
 if ($onWindows) {
-    $venvPython = Join-Path $root ".venv\Scripts\python.exe"
+    $venvPythonPath = ".venv\Scripts\python.exe"
     $osSubdir = "windows"
     $shimSuffix = ".ps1"
 }
 else {
-    $venvPython = Join-Path $root ".venv/bin/python"
+    $venvPythonPath = ".venv/bin/python"
     $osSubdir = "linux"
     $shimSuffix = ".sh"
 }
+$sharedPython = Join-Path $root $venvPythonPath
 
-if (-not (Test-Path $venvPython)) {
-    Write-Error "$venvPython が見つかりません。先に 'uv sync' を実行してください。"
+if (-not (Test-Path $sharedPython)) {
+    Write-Error "$sharedPython が見つかりません。先に 'uv sync' を実行してください。"
     exit 1
 }
 
@@ -94,23 +99,32 @@ Get-ChildItem -Path "tools" -Directory -ErrorAction SilentlyContinue | ForEach-O
     $pyprojectPath = Join-Path $_.FullName "pyproject.toml"
     if (-not (Test-Path $pyprojectPath)) { return }
 
-    $inScriptsSection = $false
-    foreach ($line in (Get-Content $pyprojectPath)) {
+    $section = ""
+    $toolCommands = @{}
+    $ownVenv = $false
+    $targetOs = $osSubdir
+    # PS 5.1 の既定(Shift-JIS)で読むと、日本語コメントの次の行を取りこぼすことがある
+    foreach ($line in (Get-Content $pyprojectPath -Encoding utf8)) {
         $trimmed = $line.Trim()
-        if ($trimmed -match '^\[project\.scripts\]$') {
-            $inScriptsSection = $true
-            continue
-        }
         if ($trimmed -match '^\[.*\]$') {
-            $inScriptsSection = $false
+            $section = $trimmed
             continue
         }
-        if ($inScriptsSection -and $trimmed -match '^([A-Za-z0-9_.-]+)\s*=\s*"([^"]+)"') {
+        if ($section -eq "[tool.booyaa]") {
+            if ($trimmed -match '^own-venv\s*=\s*true\b') { $ownVenv = $true }
+            if ($trimmed -match '^os\s*=\s*"([^"]+)"') { $targetOs = $Matches[1] }
+        }
+        if ($section -eq "[project.scripts]" -and $trimmed -match '^([A-Za-z0-9_.-]+)\s*=\s*"([^"]+)"') {
             $name = $Matches[1]
             $target = $Matches[2]
-            $module = ($target -split ':')[0]
-            $commands[$name] = $module
+            $toolCommands[$name] = ($target -split ':')[0]
         }
+    }
+
+    if ($targetOs -ne $osSubdir) { return }
+    $python = if ($ownVenv) { Join-Path $_.FullName $venvPythonPath } else { $sharedPython }
+    foreach ($name in $toolCommands.Keys) {
+        $commands[$name] = @{ Module = $toolCommands[$name]; Python = $python }
     }
 }
 
@@ -148,7 +162,13 @@ New-Item -ItemType Directory -Path $osBinPath -Force | Out-Null
 $generatedCount = 0
 
 foreach ($name in $commands.Keys) {
-    $module = $commands[$name]
+    $module = $commands[$name].Module
+    $venvPython = $commands[$name].Python
+
+    if (-not (Test-Path $venvPython)) {
+        Write-Warning "  '$name' 専用の $venvPython がありません。bootstrap を実行してください。スキップします。"
+        continue
+    }
 
     # モジュールが実際にimport可能か軽く確認する（タイプミス・未syncの検出のため）。
     # エラー内容は握りつぶさず表示する（原因調査のため）。

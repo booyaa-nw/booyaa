@@ -118,6 +118,27 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# 個別の .venv を使うツール（pyproject.toml の [tool.booyaa] に own-venv = true）の同期。
+# 実行中のOSと違うOS専用のツールは飛ばす。
+$runsOnWindows = -not (Get-Variable -Name IsWindows -ErrorAction SilentlyContinue) -or $IsWindows
+$currentOs = if ($runsOnWindows) { "windows" } else { "linux" }
+foreach ($toolDir in (Get-ChildItem -Path "tools" -Directory)) {
+    $pyprojectPath = Join-Path $toolDir.FullName "pyproject.toml"
+    if (-not (Test-Path $pyprojectPath)) { continue }
+    $text = Get-Content $pyprojectPath -Raw -Encoding utf8
+    if ($text -notmatch '(?ms)^\[tool\.booyaa\]([^\[]*)') { continue }
+    $settings = $Matches[1]
+    if ($settings -notmatch '(?m)^own-venv\s*=\s*true\b') { continue }
+    if ($settings -match '(?m)^os\s*=\s*"([^"]+)"' -and $Matches[1] -ne $currentOs) { continue }
+
+    Write-Step "uv sync (専用の .venv を使うツール: $($toolDir.Name))"
+    uv sync --directory $toolDir.FullName
+    if ($LASTEXITCODE -ne 0) {
+        # ほかのツールは使えるので、セットアップは続ける
+        Write-Warning "$($toolDir.Name) の uv sync に失敗しました。このツールは使えません。"
+    }
+}
+
 # ------------------------------------------------------------
 # 4. ./bin にコマンドシムを生成
 # ------------------------------------------------------------

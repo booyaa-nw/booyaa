@@ -104,6 +104,23 @@ if ! uv sync --all-packages; then
     exit 1
 fi
 
+# 個別の .venv を使うツール（pyproject.toml の [tool.booyaa] に own-venv = true）の同期。
+# 実行中のOSと違うOS専用のツールは飛ばす。
+for pyproject_path in tools/*/pyproject.toml; do
+    [ -f "$pyproject_path" ] || continue
+    settings="$(tr -d '\r' < "$pyproject_path" | sed -n '/^\[tool\.booyaa\]/,/^\[/p')"
+    printf '%s\n' "$settings" | grep -Eq '^own-venv[[:space:]]*=[[:space:]]*true' || continue
+    target_os="$(printf '%s\n' "$settings" | sed -nE 's/^os[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p')"
+    [ "${target_os:-linux}" = "linux" ] || continue
+
+    tool_dir="$(dirname "$pyproject_path")"
+    step "uv sync (専用の .venv を使うツール: $(basename "$tool_dir"))"
+    if ! uv sync --directory "$tool_dir"; then
+        # ほかのツールは使えるので、セットアップは続ける
+        echo "Warning: $(basename "$tool_dir") の uv sync に失敗しました。このツールは使えません。" >&2
+    fi
+done
+
 # ------------------------------------------------------------
 # 4. ./bin/linux にコマンドシムを生成
 # ------------------------------------------------------------

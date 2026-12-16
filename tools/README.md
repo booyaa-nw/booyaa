@@ -33,4 +33,11 @@ cd booyaa
 - 依存関係の衝突がどうしても解消できない例外的なツールのみ、ルートの
   `pyproject.toml` の `[tool.uv.workspace] members` から外し、そのツール単体で
   個別の `.venv` を持たせてください（`scripts/templates/tool.gitignore` に
-  `.venv/` を含めているのはこのケースのためです）。
+  `.venv/` を含めているのはこのケースのためです）。そのツールの `pyproject.toml` に
+  次の設定を書くと、`bootstrap` が `.venv` を作り、起動スクリプトもそれを使います。
+
+  ```toml
+  [tool.booyaa]
+  own-venv = true
+  os = "windows"   # 特定のOS専用の場合だけ書く（"windows" または "linux"）
+  ```

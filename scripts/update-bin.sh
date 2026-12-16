@@ -13,6 +13,10 @@
 # 限らないため）。シムは、ワークスペース共有venvのpythonインタプリタを
 # `-m <モジュール>` で直接起動するだけの薄いラッパーである。
 #
+# pyproject.toml の [tool.booyaa] で次の指定ができる。
+#     own-venv = true   共有venvではなく tools/<ツール>/.venv を使う（bootstrapが作成する）
+#     os = "windows"    そのOSでだけシムを作る（"windows" または "linux"）
+#
 # 呼び出し対象モジュール（[project.scripts] の "モジュール:関数" の "モジュール" 部分）は、
 # `python -m <モジュール>` で起動できるように `if __name__ == "__main__":` から
 # エントリポイント関数を呼び出す作りになっている必要がある（各ツール実装側の規約）。
@@ -35,10 +39,10 @@ step() {
     printf '\033[36m==> %s\033[0m\n' "$1"
 }
 
-VENV_PYTHON="$ROOT/.venv/bin/python"
+SHARED_PYTHON="$ROOT/.venv/bin/python"
 
-if [ ! -x "$VENV_PYTHON" ]; then
-    echo "Error: $VENV_PYTHON が見つかりません。先に 'uv sync --all-packages' を実行してください。" >&2
+if [ ! -x "$SHARED_PYTHON" ]; then
+    echo "Error: $SHARED_PYTHON が見つかりません。先に 'uv sync --all-packages' を実行してください。" >&2
     exit 1
 fi
 
@@ -49,6 +53,7 @@ fi
 step "各ツールの pyproject.toml から [project.scripts] を収集"
 
 declare -A commands=()
+declare -A pythons=()
 
 if [ -d "tools" ]; then
     for tool_dir in tools/*/; do
@@ -56,24 +61,40 @@ if [ -d "tools" ]; then
         pyproject_path="${tool_dir}pyproject.toml"
         [ -f "$pyproject_path" ] || continue
 
-        in_scripts_section=0
+        section=""
+        python="$SHARED_PYTHON"
+        target_os="linux"
+        tool_names=()
         while IFS= read -r line || [ -n "$line" ]; do
             trimmed="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-            if [ "$trimmed" = "[project.scripts]" ]; then
-                in_scripts_section=1
-                continue
-            fi
             if [[ "$trimmed" =~ ^\[.*\]$ ]]; then
-                in_scripts_section=0
+                section="$trimmed"
                 continue
             fi
-            if [ "$in_scripts_section" -eq 1 ] && [[ "$trimmed" =~ ^([A-Za-z0-9_.-]+)[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
+            if [ "$section" = "[tool.booyaa]" ]; then
+                if [[ "$trimmed" =~ ^own-venv[[:space:]]*=[[:space:]]*true ]]; then
+                    python="$ROOT/${tool_dir}.venv/bin/python"
+                elif [[ "$trimmed" =~ ^os[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
+                    target_os="${BASH_REMATCH[1]}"
+                fi
+            fi
+            if [ "$section" = "[project.scripts]" ] && [[ "$trimmed" =~ ^([A-Za-z0-9_.-]+)[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
                 name="${BASH_REMATCH[1]}"
                 target="${BASH_REMATCH[2]}"
                 module="${target%%:*}"
                 commands["$name"]="$module"
+                tool_names+=("$name")
             fi
         done < "$pyproject_path"
+
+        # [tool.booyaa] は [project.scripts] より後ろに書かれることもあるため、読み終えてから反映する
+        for name in ${tool_names[@]+"${tool_names[@]}"}; do
+            if [ "$target_os" = "linux" ]; then
+                pythons["$name"]="$python"
+            else
+                unset "commands[$name]"
+            fi
+        done
     done
 fi
 
@@ -108,6 +129,12 @@ total_count=${#commands[@]}
 
 for name in "${!commands[@]}"; do
     module="${commands[$name]}"
+    VENV_PYTHON="${pythons[$name]}"
+
+    if [ ! -x "$VENV_PYTHON" ]; then
+        echo "Warning:  '$name' 専用の $VENV_PYTHON がありません。bootstrap を実行してください。スキップします。" >&2
+        continue
+    fi
 
     # モジュールが実際にimport可能か軽く確認する（タイプミス・未syncの検出のため）。
     # エラー内容は握りつぶさず表示する（原因調査のため）。
